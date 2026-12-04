@@ -1,0 +1,33 @@
+name: factory-ci
+
+# The software factory dispatches work onto factory/<issue> branches and
+# reads the check suites of the branch head. This workflow gives those
+# branches CI; it does not run on main or on PRs. Toolchain matches the
+# Dockerfile build stage.
+on:
+  push:
+    branches: ['factory/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # Without debug info the test build with aws-sdk-ec2 is several GB smaller and links faster.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.99.1
+        run: rustup toolchain install 1.99.1 --profile minimal && rustup default 1.99.1
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace --locked
